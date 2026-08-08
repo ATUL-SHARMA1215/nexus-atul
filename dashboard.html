@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>NEXUS Dashboard</title>
+    <meta charset="UTF-8">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f4f6f8;
+            color: #222;
+        }
+
+        header {
+            background: #111827;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        .container {
+            padding: 25px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.08);
+        }
+
+        .card h3 {
+            margin: 0 0 10px;
+            color: #666;
+        }
+
+        .number {
+            font-size: 30px;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #1f2937;
+            color: white;
+        }
+
+        .PROCESSED {
+            color: green;
+            font-weight: bold;
+        }
+
+        .WAITING {
+            color: orange;
+            font-weight: bold;
+        }
+
+        .PROCESSING {
+            color: blue;
+            font-weight: bold;
+        }
+
+        .DEAD_LETTER {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>NEXUS Work Dashboard</h1>
+</header>
+
+<div class="container">
+
+    <div class="cards">
+        <div class="card">
+            <h3>Total Jobs</h3>
+            <div class="number" id="total">0</div>
+        </div>
+
+        <div class="card">
+            <h3>Waiting</h3>
+            <div class="number" id="waiting">0</div>
+        </div>
+
+        <div class="card">
+            <h3>Processing</h3>
+            <div class="number" id="processing">0</div>
+        </div>
+
+        <div class="card">
+            <h3>Processed</h3>
+            <div class="number" id="processed">0</div>
+        </div>
+
+        <div class="card">
+            <h3>Dead Letter</h3>
+            <div class="number" id="dead">0</div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>State</th>
+                <th>Attempts</th>
+                <th>Created</th>
+                <th>Updated</th>
+            </tr>
+        </thead>
+
+        <tbody id="jobs"></tbody>
+    </table>
+
+</div>
+
+<script>
+
+async function loadJobs() {
+
+    try {
+
+        const response = await fetch("/work");
+        const jobs = await response.json();
+
+        document.getElementById("total").innerText = jobs.length;
+
+        document.getElementById("waiting").innerText =
+            jobs.filter(j => j.state === "WAITING").length;
+
+        document.getElementById("processing").innerText =
+            jobs.filter(j => j.state === "PROCESSING").length;
+
+        document.getElementById("processed").innerText =
+            jobs.filter(j => j.state === "PROCESSED").length;
+
+        document.getElementById("dead").innerText =
+            jobs.filter(j => j.state === "DEAD_LETTER").length;
+
+        const tbody = document.getElementById("jobs");
+
+        tbody.innerHTML = "";
+
+        jobs.forEach(job => {
+
+            const row = document.createElement("tr");
+
+            row.innerHTML = `
+                <td>${job.id}</td>
+                <td>${job.work_type}</td>
+                <td class="${job.state}">${job.state}</td>
+                <td>${job.attempts}</td>
+                <td>${job.created_at}</td>
+                <td>${job.updated_at}</td>
+            `;
+
+            tbody.appendChild(row);
+        });
+
+    } catch (error) {
+        console.error("Dashboard error:", error);
+    }
+}
+
+loadJobs();
+
+setInterval(loadJobs, 3000);
+
+</script>
+
+</body>
+</html>
